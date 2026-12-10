@@ -74,6 +74,7 @@ import agendaRoutes from './routes/agenda.routes.js'
 import avisosRoutes from './routes/avisos.routes.js'
 import nominaRoutes from './routes/nomina.routes.js'
 import { ejecutarRecordatoriosAgenda } from './cron/recordatoriosAgenda.js'
+import { ronda as rondaVigilante } from './services/vigilante.service.js'
 import { registrarAuditoria } from './services/auditoria.service.js'
 import { afectaLanding, avisarLanding } from './services/landing.service.js'
 
@@ -275,6 +276,10 @@ try {
   // Recordatorios de la agenda: cada minuto
   setInterval(ejecutarRecordatoriosAgenda, 60 * 1000)
   setTimeout(ejecutarRecordatoriosAgenda, 15 * 1000)
+  // Vigilante: revisa todos los módulos cada 3 minutos y avisa en la campanita
+  const vigilar = () => rondaVigilante().catch(e => console.error('[VIGILANTE]', e.message))
+  setInterval(vigilar, 3 * 60 * 1000)
+  setTimeout(vigilar, 30 * 1000)
   renovarPolizasHoy()
 } catch (err) {
   app.log.error(err)

@@ -44,6 +44,7 @@ import ComprasPage       from './pages/compras/ComprasPage.jsx'
 import RecaudoPage      from './pages/recaudo/RecaudoPage.jsx'
 import AgendaPage       from './pages/agenda/AgendaPage.jsx'
 import NominaPage       from './pages/nomina/NominaPage.jsx'
+import NotificacionesPage from './pages/notificaciones/NotificacionesPage.jsx'
 import AsesoresPage     from './pages/asesores/AsesoresPage.jsx'
 import ConveniosPage    from './pages/convenios/ConveniosPage.jsx'
 import CarteraConveniosPage from './pages/convenios/CarteraConveniosPage.jsx'
@@ -103,6 +104,7 @@ export default function App() {
       {/* Rutas privadas */}
       <Route element={<PrivateRoute><MainLayout /></PrivateRoute>}>
         <Route index element={<Inicio/>} />
+        <Route path="/notificaciones" element={<NotificacionesPage />} />
         <Route element={<ConPermiso/>}>
         <Route path="/dashboard"     element={<DashboardPage />} />
         <Route path="/terceros"      element={<TercerosPage />} />
