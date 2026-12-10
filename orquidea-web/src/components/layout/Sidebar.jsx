@@ -32,7 +32,6 @@ const GRUPOS = [
     color: '#2E3192',
     items: [
       { to: '/dashboard',  label: 'Dashboard',  Icon: LayoutDashboard, grad: 'linear-gradient(135deg,#6366F1,#4338CA)', roles: TODOS },
-      { to: '/agenda',     label: 'Agenda',     Icon: CalendarDays,    grad: 'linear-gradient(135deg,#4F46E5,#3730A3)', roles: TODOS },
     ],
   },
   {
@@ -57,10 +56,18 @@ const GRUPOS = [
       { to: '/pagos',             label: 'Cartera',           Icon: CreditCard, grad: 'linear-gradient(135deg,#EF4444,#DC2626)', roles: [...OPS,'contador'] },
       { to: '/cartera-convenios', label: 'Cartera Convenios', Icon: Wallet,     grad: 'linear-gradient(135deg,#0891B2,#0E7490)', roles: [...ADMIN,'contador'] },
       { to: '/recaudo',           label: 'Recaudo',           Icon: Wallet,     grad: 'linear-gradient(135deg,#6366F1,#4338CA)', roles: [...OPS,'asesor_comercial'] },
-      { to: '/nomina',            label: 'Nómina',            Icon: BadgeDollarSign, grad: 'linear-gradient(135deg,#059669,#047857)', roles: [...ADMIN,'contador'] },
       { to: '/tesoreria',         label: 'Tesorería',         Icon: Landmark,   grad: 'linear-gradient(135deg,#0D9488,#0F766E)', roles: [...ADMIN,'contador'] },
       { to: '/contabilidad',      label: 'Contabilidad',      Icon: BookOpen,   grad: 'linear-gradient(135deg,#4338CA,#312E81)', roles: [...ADMIN,'contador'] },
       { to: '/reportes',          label: 'Reportes',          Icon: BarChart2,  grad: 'linear-gradient(135deg,#0EA5E9,#0284C7)', roles: [...ADMIN,'contador'] },
+    ],
+  },
+  {
+    label: 'RECURSOS HUMANOS',
+    color: '#DB2777',
+    items: [
+      { to: '/agenda',     label: 'Agenda',     Icon: CalendarDays,    grad: 'linear-gradient(135deg,#4F46E5,#3730A3)', roles: TODOS },
+      { to: '/nomina',            label: 'Nómina',            Icon: BadgeDollarSign, grad: 'linear-gradient(135deg,#059669,#047857)', roles: [...ADMIN,'contador'] },
+      { to: '/asesores',      label: 'Asesores',      Icon: Percent,   grad: 'linear-gradient(135deg,#EC4899,#BE185D)',  roles: [...ADMIN,'asesor_comercial','contador'] },
     ],
   },
   {
@@ -68,7 +75,6 @@ const GRUPOS = [
     color: '#C9A020',
     items: [
       { to: '/solicitudes',   label: 'Solicitudes',   Icon: UserPlus,  grad: 'linear-gradient(135deg,#DB2777,#BE185D)',  roles: [...OPS,'asesor_comercial'] },
-      { to: '/asesores',      label: 'Asesores',      Icon: Percent,   grad: 'linear-gradient(135deg,#EC4899,#BE185D)',  roles: [...ADMIN,'asesor_comercial','contador'] },
       { to: '/usuarios',      label: 'Usuarios',      Icon: UserCog,   grad: 'linear-gradient(135deg,#64748B,#475569)', roles: ADMIN },
       { to: '/territorio',    label: 'Territorio',    Icon: MapPin,    grad: 'linear-gradient(135deg,#059669,#047857)',  roles: ADMIN },
       { to: '/configuracion', label: 'Configuración', Icon: Settings,  grad: 'linear-gradient(135deg,#C9A020,#A37A10)', roles: ADMIN },
