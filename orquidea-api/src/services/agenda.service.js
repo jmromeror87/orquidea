@@ -24,9 +24,9 @@
  */
 import pool from '../config/database.js'
 
-// Gerencia: ve la agenda de todos y agenda al personal sin usuario. Editar o
-// eliminar una actividad es SOLO de quien la creó (ni otro de gerencia).
-export const ADMIN = ['superadmin']
+// Gerencia y administradores: ven la agenda de todos, agendan al personal sin
+// usuario y pueden cambiar o eliminar cualquier actividad.
+export const ADMIN = ['superadmin', 'administrador']
 const OFF = '-05:00'
 const H = 3600e3, DIA = 24 * H
 
@@ -100,7 +100,7 @@ export async function eventos(desde, hasta, ids, yo) {
   const [man, srv, citas, rutas, cumple] = await Promise.all([
     pool.query(`
       SELECT e.*, t.codigo, t.nombre AS tipo_nombre, t.color, t.es_ausencia, t.bloquea, u.nombre AS creador,
-             COALESCE(json_agg(json_build_object('id', CASE WHEN p.usuario_id IS NOT NULL THEN 'u:' || p.usuario_id ELSE 't:' || p.tercero_id END, 'respuesta', p.respuesta)) FILTER (WHERE p.id IS NOT NULL), '[]') AS participantes
+             COALESCE(json_agg(json_build_object('id', CASE WHEN p.usuario_id IS NOT NULL THEN 'u:' || p.usuario_id ELSE 't:' || p.tercero_id END, 'respuesta', p.respuesta, 'respuesta_en', p.respuesta_en)) FILTER (WHERE p.id IS NOT NULL), '[]') AS participantes
         FROM agenda_eventos e JOIN agenda_tipos t ON t.id = e.tipo_id
         LEFT JOIN usuarios u ON u.id = e.creado_por
         LEFT JOIN agenda_participantes p ON p.evento_id = e.id
@@ -147,7 +147,7 @@ export async function eventos(desde, hasta, ids, yo) {
         participantes: part, respuestas: e.participantes, recurrencia: e.recurrencia, recurrencia_hasta: soloFecha(e.recurrencia_hasta),
         fecha_ocurrencia: fechaLocal(o.ini), privado: e.privado,
         serie_inicio: e.todo_el_dia ? fechaLocal(e.inicio) : isoLocal(e.inicio), serie_fin: e.todo_el_dia ? fechaLocal(e.fin) : isoLocal(e.fin), creador: e.creador, creado_por: e.creado_por,
-        editable: e.creado_por === yo.id, _ini: o.ini, _fin: o.fin,
+        editable: esAdmin || e.creado_por === yo.id, recordatorio_min: e.recordatorio_min, _ini: o.ini, _fin: o.fin,
       })
     }
   }
@@ -206,7 +206,7 @@ export async function eventos(desde, hasta, ids, yo) {
         titulo: `Cumpleaños de ${p.nombre}`, inicio: f, fin: sumarDias(f, 1), participantes: [p.id], _ini: deLocal(f), _fin: deLocal(sumarDias(f, 1)) })
     }
   }
-  // Gerencia (superadmin) ve la agenda de todos. Cualquier otro usuario ve solo la
+  // Gerencia y administradores ven la agenda de todos. Cualquier otro usuario ve solo la
   // suya: lo que creó, aquello a lo que está invitado y lo que le asignaron.
   if (esAdmin) return out
   const yoId = 'u:' + yo.id
@@ -262,7 +262,7 @@ export async function validar(body, yo, existente = null) {
     if (!part.includes('u:' + yo.id)) return { error: 'Usted debe estar entre las personas de la actividad. Para la agenda de otros, pídale a gerencia.' }
     if (tipo.es_ausencia && part.length > 1) return { error: 'Cada persona registra su propia ausencia; las de otros las registra gerencia.' }
   }
-  if (existente && existente.creado_por !== yo.id) return { error: 'Solo quien creó la actividad puede cambiarla' }
+  if (existente && !esAdmin && existente.creado_por !== yo.id) return { error: 'Solo quien creó la actividad (o gerencia) puede cambiarla' }
   if (!body.inicio || !body.fin) return { error: 'Indique cuándo empieza y cuándo termina' }
   const todo = !!body.todo_el_dia
   const ini = todo ? deLocal(String(body.inicio).slice(0, 10)) : new Date(body.inicio)
@@ -274,24 +274,69 @@ export async function validar(body, yo, existente = null) {
     tipo, part, ini, fin: todo && +fin === +ini ? new Date(+ini + DIA) : fin, todo, rec,
     titulo: String(body.titulo || '').trim().slice(0, 200) || tipo.nombre,
     hasta: rec !== 'NINGUNA' && body.recurrencia_hasta ? String(body.recurrencia_hasta).slice(0, 10) : null,
+    recordatorio: body.recordatorio_min === null || body.recordatorio_min === '' ? null : Math.min(Math.max(parseInt(body.recordatorio_min ?? 10) || 0, 0), 10080),
   }
 }
 
 export async function guardar(client, v, body, yo, id = null) {
-  const vals = [v.tipo.id, v.titulo, body.descripcion || null, body.ubicacion || null, v.ini, v.fin, v.todo, v.rec, v.hasta, !!body.privado]
-  let eid = id
+  const vals = [v.tipo.id, v.titulo, body.descripcion || null, body.ubicacion || null, v.ini, v.fin, v.todo, v.rec, v.hasta, !!body.privado, v.recordatorio]
+  let eid = id, antes = []
   if (id) {
-    await client.query(`UPDATE agenda_eventos SET tipo_id=$1, titulo=$2, descripcion=$3, ubicacion=$4, inicio=$5, fin=$6, todo_el_dia=$7, recurrencia=$8, recurrencia_hasta=$9, privado=$10, actualizado=NOW() WHERE id=$11`, [...vals, id])
-    await client.query('DELETE FROM agenda_participantes WHERE evento_id = $1', [id])
+    await client.query(`UPDATE agenda_eventos SET tipo_id=$1, titulo=$2, descripcion=$3, ubicacion=$4, inicio=$5, fin=$6, todo_el_dia=$7, recurrencia=$8, recurrencia_hasta=$9, privado=$10, recordatorio_min=$11, actualizado=NOW() WHERE id=$12`, [...vals, id])
+    const { rows } = await client.query(`SELECT CASE WHEN usuario_id IS NOT NULL THEN 'u:' || usuario_id ELSE 't:' || tercero_id END AS id FROM agenda_participantes WHERE evento_id = $1`, [id])
+    antes = rows.map(r => r.id)
+    const quitar = antes.filter(x => !v.part.includes(x))
+    for (const q of quitar) { const { t, v: pid } = partir(q); await client.query(`DELETE FROM agenda_participantes WHERE evento_id = $1 AND ${t === 'u' ? 'usuario_id' : 'tercero_id'} = $2`, [id, pid]) }
   } else {
-    const { rows } = await client.query(`INSERT INTO agenda_eventos (tipo_id, titulo, descripcion, ubicacion, inicio, fin, todo_el_dia, recurrencia, recurrencia_hasta, privado, creado_por)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`, [...vals, yo.id])
+    const { rows } = await client.query(`INSERT INTO agenda_eventos (tipo_id, titulo, descripcion, ubicacion, inicio, fin, todo_el_dia, recurrencia, recurrencia_hasta, privado, recordatorio_min, creado_por)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`, [...vals, yo.id])
     eid = rows[0].id
   }
-  for (const p of v.part) {
+  const nuevos = v.part.filter(x => !antes.includes(x))
+  for (const p of nuevos) {
     const { t, v: pid } = partir(p)
-    await client.query(`INSERT INTO agenda_participantes (evento_id, ${t === 'u' ? 'usuario_id' : 'tercero_id'}, respuesta) VALUES ($1, $2, $3)`,
-      [eid, pid, t === 'u' && pid === yo.id ? 'ACEPTA' : 'PENDIENTE'])
+    const propio = t === 'u' && pid === yo.id
+    await client.query(`INSERT INTO agenda_participantes (evento_id, ${t === 'u' ? 'usuario_id' : 'tercero_id'}, respuesta, respuesta_en) VALUES ($1, $2, $3, $4)`,
+      [eid, pid, propio ? 'ACEPTA' : 'PENDIENTE', propio ? new Date() : null])
   }
-  return eid
+  // A quién avisar: invitados nuevos y, si se cambió, los que ya estaban (usuarios, sin contarse a sí mismo)
+  const usuarios = l => l.filter(x => x.startsWith('u:') && x !== 'u:' + yo.id).map(x => x.slice(2))
+  return { id: eid, invitados: usuarios(nuevos), avisarCambio: id ? usuarios(antes.filter(x => v.part.includes(x))) : [] }
+}
+
+// ── Textos de los avisos ─────────────────────────────────────────────────────
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+export function cuandoTexto(ini, todo) {
+  const x = loc(ini)
+  const f = `${DIAS[x.getUTCDay()]} ${x.getUTCDate()} de ${MESES[x.getUTCMonth()]}`
+  if (todo) return `${f} (todo el día)`
+  const h = x.getUTCHours(), m = p2(x.getUTCMinutes())
+  return `${f}, ${h % 12 || 12}:${m} ${h < 12 ? 'a. m.' : 'p. m.'}`
+}
+
+/**
+ * Recordatorios que ya toca enviar: actividades manuales (también las que se
+ * repiten) que empiezan en las próximas horas y cuyo aviso ya debió salir.
+ */
+export async function recordatoriosPorEnviar(ahora = new Date()) {
+  const hasta = new Date(ahora.getTime() + 7 * DIA + H)
+  const { rows } = await pool.query(`
+    SELECT e.id, e.titulo, e.ubicacion, e.inicio, e.fin, e.todo_el_dia, e.recurrencia, e.recurrencia_hasta, e.excepciones, e.recordatorio_min,
+           t.nombre AS tipo_nombre, t.es_ausencia,
+           COALESCE(array_agg(p.usuario_id) FILTER (WHERE p.usuario_id IS NOT NULL AND p.respuesta <> 'RECHAZA'), '{}') AS usuarios
+      FROM agenda_eventos e JOIN agenda_tipos t ON t.id = e.tipo_id
+      LEFT JOIN agenda_participantes p ON p.evento_id = e.id
+     WHERE e.estado = 'ACTIVO' AND e.recordatorio_min IS NOT NULL AND NOT t.es_ausencia
+       AND e.inicio <= $2 AND (e.fin >= $1 OR e.recurrencia <> 'NINGUNA')
+     GROUP BY e.id, t.nombre, t.es_ausencia`, [ahora, hasta])
+  const out = []
+  for (const e of rows) {
+    for (const o of ocurrencias(e, ahora, hasta)) {
+      const aviso = new Date(o.ini.getTime() - e.recordatorio_min * 60e3)
+      // Ya es hora de avisar y la actividad no ha empezado (todo el día: hasta el final del día)
+      if (aviso <= ahora && (e.todo_el_dia ? o.fin > ahora : o.ini > ahora)) out.push({ ...e, ini: o.ini, fecha: fechaLocal(o.ini) })
+    }
+  }
+  return out
 }

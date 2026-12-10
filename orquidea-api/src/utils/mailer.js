@@ -91,3 +91,19 @@ export async function enviarCorreoActivacion({ para, nombre, url }) {
 
   return { enviado: true }
 }
+
+/** Correo general con el diseño de Orquídea (avisos, recordatorios…) */
+export async function enviarCorreoGeneral({ para, asunto, titulo, cuerpoHtml, botonTexto = null, botonUrl = null }) {
+  const t = getTransporter()
+  if (!t) {
+    console.warn(`[mailer] SMTP no configurado. Correo para ${para}: ${asunto}`)
+    return { enviado: false }
+  }
+  await t.sendMail({
+    from: `"${env.smtp.fromName}" <${env.smtp.fromEmail}>`,
+    to: para,
+    subject: asunto,
+    html: layout({ titulo, cuerpoHtml, botonTexto, botonUrl }),
+  })
+  return { enviado: true }
+}

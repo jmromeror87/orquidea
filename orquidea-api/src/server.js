@@ -71,6 +71,8 @@ import contabilidadRoutes   from './routes/contabilidad.routes.js'
 import tesoreriaRoutes      from './routes/tesoreria.routes.js'
 import auditoriaRoutes      from './routes/auditoria.routes.js'
 import agendaRoutes from './routes/agenda.routes.js'
+import avisosRoutes from './routes/avisos.routes.js'
+import { ejecutarRecordatoriosAgenda } from './cron/recordatoriosAgenda.js'
 import { registrarAuditoria } from './services/auditoria.service.js'
 import { afectaLanding, avisarLanding } from './services/landing.service.js'
 
@@ -196,6 +198,7 @@ app.register(contabilidadRoutes,   { prefix: '/api/contabilidad' })
 app.register(tesoreriaRoutes,      { prefix: '/api/tesoreria' })
 app.register(auditoriaRoutes,      { prefix: '/api/auditoria' })
 app.register(agendaRoutes,         { prefix: '/api/agenda' })
+app.register(avisosRoutes,         { prefix: '/api/avisos' })
 
 // ── Renovación anual de pólizas: sube la cuota en el aniversario o el 1 de
 // enero (según Parámetros) con el % del salario mínimo. Corre cada noche y al
@@ -267,6 +270,9 @@ try {
   console.log(`🌸 Orquídea API corriendo en http://localhost:${env.port}`)
   programarCronMora()
   programarCronRecordatorios()
+  // Recordatorios de la agenda: cada minuto
+  setInterval(ejecutarRecordatoriosAgenda, 60 * 1000)
+  setTimeout(ejecutarRecordatoriosAgenda, 15 * 1000)
   renovarPolizasHoy()
 } catch (err) {
   app.log.error(err)

@@ -29,7 +29,7 @@ import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import listPlugin from '@fullcalendar/list'
 import esLocale from '@fullcalendar/core/locales/es'
-import { CalendarDays, Plus, Search, X, Users, Clock, MapPin, Trash2, Pencil, Repeat, Lock, CalendarSearch, Cake, ExternalLink, Check } from 'lucide-react'
+import { CalendarDays, Plus, Search, X, Users, Clock, MapPin, Trash2, Pencil, Repeat, Lock, CalendarSearch, Cake, ExternalLink, Check, AlarmClock } from 'lucide-react'
 import api from '../../services/api.js'
 import { toast } from '../../store/toast.store.js'
 
@@ -43,6 +43,7 @@ const fLarga = f => new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { week
 const errorDe = (e, txt) => e?.response?.data?.error || txt
 const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase()
 const ROLES = { superadmin: 'Gerencia / sistemas', administrador: 'Administración', operador: 'Operación', asesor_comercial: 'Asesor comercial', contador: 'Contabilidad', consultor: 'Consulta' }
+const RECORDAR = { 0: 'Al empezar', 5: '5 minutos antes', 10: '10 minutos antes', 15: '15 minutos antes', 30: '30 minutos antes', 60: '1 hora antes', 300: '5 horas antes', 1440: '1 día antes' }
 const REPETIR = { NINGUNA: 'No se repite', DIARIA: 'Todos los días', SEMANAL: 'Cada semana', MENSUAL: 'Cada mes', ANUAL: 'Cada año' }
 
 const CSS = `
@@ -202,6 +203,7 @@ function FormEvento({ inicial, cat, onClose, onGuardado }) {
     fecha_ini: inicial.fecha_ini, hora_ini: inicial.hora_ini || '09:00', fecha_fin: inicial.fecha_fin || inicial.fecha_ini, hora_fin: inicial.hora_fin || '10:00',
     recurrencia: inicial.recurrencia || 'NINGUNA', recurrencia_hasta: inicial.recurrencia_hasta || '', participantes: inicial.participantes?.length ? inicial.participantes : [cat.yo],
     ubicacion: inicial.ubicacion || '', descripcion: inicial.descripcion || '', privado: !!inicial.privado,
+    recordatorio_min: inicial.evento_id ? (inicial.recordatorio_min ?? '') : 10,
   }))
   const [guardando, setGuardando] = useState(false)
   const set = (k, v) => setF(x => ({ ...x, [k]: v }))
@@ -214,6 +216,7 @@ function FormEvento({ inicial, cat, onClose, onGuardado }) {
     const body = {
       tipo: f.tipo, titulo: f.titulo, todo_el_dia: f.todo_el_dia, recurrencia: f.recurrencia, recurrencia_hasta: f.recurrencia_hasta || null,
       participantes: f.participantes, ubicacion: f.ubicacion, descripcion: f.descripcion, privado: f.privado,
+      recordatorio_min: tipo?.es_ausencia || f.recordatorio_min === '' ? null : +f.recordatorio_min,
       // Todo el día: la fecha final se muestra incluida, el servidor la guarda como día siguiente
       inicio: f.todo_el_dia ? f.fecha_ini : conZona(f.fecha_ini, f.hora_ini),
       fin: f.todo_el_dia ? sumar(f.fecha_fin, 1) : conZona(f.fecha_fin, f.hora_fin),
@@ -246,6 +249,8 @@ function FormEvento({ inicial, cat, onClose, onGuardado }) {
           </div>
           <div className="ag-row">
             <div className="ag-f"><label>Repetir</label><select value={f.recurrencia} onChange={e => set('recurrencia', e.target.value)}>{Object.entries(REPETIR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+            {!tipo?.es_ausencia && <div className="ag-f"><label>Recordatorio</label><select value={f.recordatorio_min} onChange={e => set('recordatorio_min', e.target.value)}>
+              <option value="">Sin recordatorio</option>{Object.entries(RECORDAR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>}
             {f.recurrencia !== 'NINGUNA' && <div className="ag-f"><label>Hasta (opcional)</label><input type="date" value={f.recurrencia_hasta} min={f.fecha_ini} onChange={e => set('recurrencia_hasta', e.target.value)}/></div>}
           </div>
           <div className="ag-f"><label>{tipo?.es_ausencia ? 'Quién se ausenta' : 'Personas'}</label>
@@ -303,9 +308,12 @@ function Detalle({ ev, cat, onClose, onEditar, onCambio }) {
                 <span className="ag-av" style={{ background: p?.color || '#94A3B8' }}>{ini(p?.nombre)}</span>{p?.nombre || 'Persona'}
                 {r === 'ACEPTA' && <span style={{ color: '#15803D', fontSize: 11.5, fontWeight: 800 }}>· asiste</span>}
                 {r === 'RECHAZA' && <span style={{ color: '#B91C1C', fontSize: 11.5, fontWeight: 800 }}>· no asiste</span>}
+                {r === 'PENDIENTE' && <span style={{ color: '#94A3B8', fontSize: 11.5, fontWeight: 700 }}>· sin responder</span>}
+                {(() => { const en = x.respuestas?.find(y => y.id === id)?.respuesta_en; return en && r !== 'PENDIENTE' ? <span style={{ color: '#94A3B8', fontSize: 11 }}>· {x.creado_por && id === 'u:' + x.creado_por ? 'lo agendó' : r === 'ACEPTA' ? 'confirmó' : 'respondió'} el {new Date(en).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} a las {new Date(en).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}</span> : null })()}
               </div>
             }) : <span style={{ color: '#94A3B8' }}>Sin personal asignado</span>}</div>
           </div>
+          {x.origen === 'MANUAL' && !x.es_ausencia && <div className="ag-det"><AlarmClock size={16}/><div>{x.recordatorio_min == null ? 'Sin recordatorio' : `Recordatorio ${RECORDAR[x.recordatorio_min] ? RECORDAR[x.recordatorio_min].toLowerCase() : `${x.recordatorio_min} minutos antes`} (campanita y correo)`}</div></div>}
           {x.creador && <div style={{ fontSize: 12, color: '#94A3B8' }}>Agendado por {x.creador}{x.privado ? ' · privado' : ''}</div>}
         </div>
         <div className="ag-md-f" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>

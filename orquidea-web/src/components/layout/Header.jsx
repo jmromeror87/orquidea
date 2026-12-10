@@ -10,8 +10,9 @@
  */
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, LogOut, ChevronDown, MapPin, Menu } from 'lucide-react'
+import { LogOut, ChevronDown, MapPin, Menu } from 'lucide-react'
 import { useMenuStore } from '../../store/menu.store.js'
+import Avisos from './Avisos.jsx'
 import { useAuthStore } from '../../store/auth.store.js'
 import api from '../../services/api.js'
 import { authService } from '../../services/auth.service.js'
@@ -268,7 +269,6 @@ export default function Header() {
   const navigate = useNavigate()
   const hora     = useReloj()
   const [open, setOpen] = useState(false)
-  const [nuevasSolicitudes, setNuevasSolicitudes] = useState(0)
 
   const ruta = RUTAS[location.pathname] || { modulo:'ERP', titulo:'Orquídea ERP', sub:'Sistema de gestión funeraria', color:'#2E3192' }
 
@@ -276,19 +276,6 @@ export default function Header() {
   // sesión localmente; nunca debe bloquear al usuario para salir.
   const handleLogout = () => { authService.logout().catch(() => {}); logout(); navigate('/login', { replace: true }) }
 
-  // Campanita de notificaciones — cuenta solicitudes nuevas que llegan de la
-  // landing page, se refresca cada 30s para que se sienta "en vivo".
-  useEffect(() => {
-    let activo = true
-    const cargar = () => {
-      api.get('/leads/nuevas/conteo')
-        .then(res => { if (activo) setNuevasSolicitudes(res.data?.total || 0) })
-        .catch(() => {})
-    }
-    cargar()
-    const id = setInterval(cargar, 30000)
-    return () => { activo = false; clearInterval(id) }
-  }, [])
 
   // Cerrar dropdown al hacer clic fuera
   useEffect(() => {
@@ -333,19 +320,8 @@ export default function Header() {
             En línea
           </div>
 
-          {/* Notificaciones — solicitudes nuevas desde la landing */}
-          <button
-            className="hdr-notif-btn"
-            onClick={() => navigate('/solicitudes')}
-            title={nuevasSolicitudes > 0 ? `${nuevasSolicitudes} solicitud(es) nueva(s)` : 'Sin solicitudes nuevas'}
-          >
-            <Bell size={16} />
-            {nuevasSolicitudes > 0 && (
-              <span className="hdr-notif-dot" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 16, height: 16, fontSize: 9, fontWeight: 800, color: '#fff' }}>
-                {nuevasSolicitudes > 9 ? '9+' : nuevasSolicitudes}
-              </span>
-            )}
-          </button>
+          {/* Notificaciones: avisos del usuario y solicitudes de la página web */}
+          <Avisos claseBoton="hdr-notif-btn" claseContador="hdr-notif-dot"/>
 
           {/* Usuario dropdown */}
           <div className="hdr-user" onClick={e => { e.stopPropagation(); setOpen(o => !o) }}>

@@ -16,13 +16,14 @@
  * ║  comercialización sin autorización escrita del titular.                ║
  * ╚══════════════════════════════════════════════════════════════════════════╝
  *
- * Cada persona ve y maneja su propia agenda. Gerencia (superadmin) ve la de
- * todos y agenda al personal sin usuario. Editar o eliminar una actividad es
- * solo de quien la creó. Todos ven la disponibilidad de los demás (como
- * "Ocupado" o "Ausente") para poder programar reuniones.
+ * Cada persona ve y maneja su propia agenda. Gerencia y administradores ven y
+ * manejan la de todos y agendan al personal sin usuario. Todos ven la
+ * disponibilidad de los demás (como "Ocupado" o "Ausente") para programar.
+ * Invitar, cambiar y responder deja un aviso en la campanita (y correo).
  */
 import pool from '../config/database.js'
 import * as A from '../services/agenda.service.js'
+import { avisar } from '../services/avisos.service.js'
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
 const ids = q => (q.personas ? String(q.personas).split(',').map(s => s.trim()).filter(Boolean) : null)
@@ -48,8 +49,10 @@ export async function crear(req, reply) {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    const id = await A.guardar(client, v, req.body, req.user)
+    const r = await A.guardar(client, v, req.body, req.user)
+    const id = r.id
     await client.query('COMMIT')
+    avisarInvitados(r, v, req.user).catch(() => {})
     return reply.code(201).send({ data: { id }, mensaje: `${v.tipo.es_ausencia ? 'Ausencia registrada' : 'Actividad agendada'}: ${v.titulo}` })
   } catch (e) { await client.query('ROLLBACK'); throw e } finally { client.release() }
 }
@@ -62,8 +65,9 @@ export async function actualizar(req, reply) {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    await A.guardar(client, v, req.body, req.user, ex.id)
+    const r = await A.guardar(client, v, req.body, req.user, ex.id)
     await client.query('COMMIT')
+    avisarInvitados(r, v, req.user).catch(() => {})
     return reply.send({ data: { id: ex.id }, mensaje: `Actividad actualizada: ${v.titulo}` })
   } catch (e) { await client.query('ROLLBACK'); throw e } finally { client.release() }
 }
@@ -73,7 +77,7 @@ export async function actualizar(req, reply) {
 export async function eliminar(req, reply) {
   const { rows: [ex] } = await pool.query("SELECT * FROM agenda_eventos WHERE id = $1 AND estado = 'ACTIVO'", [req.params.id])
   if (!ex) return reply.code(404).send({ error: 'La actividad ya no existe' })
-  if (ex.creado_por !== req.user.id) return reply.code(403).send({ error: 'Solo quien creó la actividad puede eliminarla' })
+  if (!A.ADMIN.includes(req.user.rol) && ex.creado_por !== req.user.id) return reply.code(403).send({ error: 'Solo quien creó la actividad (o gerencia) puede eliminarla' })
   const { fecha } = req.query
   if (fecha && ex.recurrencia !== 'NINGUNA') {
     if (!FECHA.test(fecha)) return reply.code(400).send({ error: 'Fecha no válida' })
@@ -88,8 +92,12 @@ export async function eliminar(req, reply) {
 export async function responder(req, reply) {
   const r = String(req.body?.respuesta || '').toUpperCase()
   if (!['ACEPTA', 'RECHAZA'].includes(r)) return reply.code(400).send({ error: 'Respuesta no válida' })
-  const { rowCount } = await pool.query('UPDATE agenda_participantes SET respuesta = $3 WHERE evento_id = $1 AND usuario_id = $2', [req.params.id, req.user.id, r])
+  const { rowCount } = await pool.query('UPDATE agenda_participantes SET respuesta = $3, respuesta_en = NOW() WHERE evento_id = $1 AND usuario_id = $2', [req.params.id, req.user.id, r])
   if (!rowCount) return reply.code(404).send({ error: 'Usted no está invitado a esta actividad' })
+  const { rows: [ev] } = await pool.query('SELECT titulo, inicio, todo_el_dia, creado_por FROM agenda_eventos WHERE id = $1', [req.params.id])
+  if (ev?.creado_por && ev.creado_por !== req.user.id)
+    avisar({ usuarioId: ev.creado_por, tipo: 'AGENDA_RESPUESTA', titulo: `${req.user.nombre} ${r === 'ACEPTA' ? 'confirmó que asistirá' : 'no asistirá'}: ${ev.titulo}`,
+      mensaje: A.cuandoTexto(ev.inicio, ev.todo_el_dia), enlace: '/agenda' }).catch(() => {})
   return reply.send({ data: { respuesta: r }, mensaje: r === 'ACEPTA' ? 'Asistencia confirmada' : 'Invitación rechazada' })
 }
 
@@ -125,4 +133,15 @@ export async function actualizarPersona(req, reply) {
     if (fecha_nacimiento) await pool.query('UPDATE terceros SET fecha_nacimiento = $2, actualizado = NOW() WHERE id = $1', [id, fecha_nacimiento])
   } else return reply.code(400).send({ error: 'Persona no válida' })
   return reply.send({ data: { id: req.params.id }, mensaje: 'Datos guardados' })
+}
+
+// Avisos al invitar o cambiar una actividad (campanita y, a los invitados nuevos, correo)
+async function avisarInvitados(r, v, yo) {
+  const cuando = A.cuandoTexto(v.ini, v.todo)
+  const det = [cuando, v.tipo.nombre, v.rec !== 'NINGUNA' ? 'Se repite' : null].filter(Boolean).join(' · ')
+  for (const u of r.invitados)
+    await avisar({ usuarioId: u, tipo: v.tipo.es_ausencia ? 'AGENDA_AUSENCIA' : 'AGENDA_INVITACION', correo: !v.tipo.es_ausencia,
+      titulo: v.tipo.es_ausencia ? `${yo.nombre} le registró: ${v.titulo}` : `${yo.nombre} lo invitó: ${v.titulo}`, mensaje: det, enlace: '/agenda' })
+  for (const u of r.avisarCambio)
+    await avisar({ usuarioId: u, tipo: 'AGENDA_CAMBIO', titulo: `Cambió la actividad: ${v.titulo}`, mensaje: det, enlace: '/agenda' })
 }
