@@ -37,7 +37,7 @@ const TABS = [
   { id:'sedes',          label:'Sedes',              sub:'Sucursales',           Icon:MapPin,    color:'#10B981' },
   { id:'salas',          label:'Salas de Velación',  sub:'Capacidad y estados',  Icon:DoorOpen,  color:'#8B5CF6' },
   { id:'flota',          label:'Flota',              sub:'Vehículos y conductores', Icon:Truck, color:'#0891B2' },
-  { id:'dian',           label:'DIAN',               sub:'Facturación electr.',  Icon:FileText,  color:'#F59E0B' },
+  { id:'dian',           label:'DIAN',               sub:'Facturación electrónica',  Icon:FileText,  color:'#F59E0B' },
   { id:'parametros',     label:'Parámetros',         sub:'Numeración / mora / renovación', Icon:Sliders,   color:'#64748B' },
   { id:'servicios',      label:'Servicios',          sub:'Ítems de servicio',    Icon:Package,   color:'#0EA5E9' },
   { id:'paquetes',       label:'Paquetes',            sub:'Combos de servicio',   Icon:PackagePlus, color:'#7C3AED' },
@@ -79,23 +79,35 @@ const CSS = `
   .cfg-body  { display:flex; flex:1; overflow:hidden; gap:0; }
 
   /* ── Tabs sidebar ── */
-  .cfg-tabs  { width:200px; flex-shrink:0; background:#fff; border-right:1px solid #ECEDF8;
-               display:flex; flex-direction:column; overflow-y:auto; padding:16px 10px; gap:4px; }
-  .cfg-tab   { display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:12px;
+  .cfg-tabs  { width:272px; flex-shrink:0; background:#fff; border-right:1px solid #ECEDF8;
+               display:flex; flex-direction:column; overflow-y:auto; min-height:0; padding:18px 14px; gap:3px; }
+  .cfg-tabs-tit { font-size:10.5px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:#9CA3AF; padding:2px 12px 10px; }
+  .cfg-tab   { position:relative; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px;
                cursor:pointer; border:none; background:transparent; width:100%; text-align:left;
-               transition:all .15s; }
-  .cfg-tab:hover  { background:#F4F5FA; }
+               transition:background .15s; font-family:inherit; }
+  .cfg-tab:hover  { background:#F6F7FB; }
   .cfg-tab.active { background:#F0F1FF; }
+  .cfg-tab.active::before { content:''; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:0 3px 3px 0; background:#2E3192; }
   .cfg-tab-icon   { width:36px; height:36px; border-radius:10px; display:flex; align-items:center;
                     justify-content:center; flex-shrink:0; }
-  .cfg-tab-text   { flex:1; overflow:hidden; }
-  .cfg-tab-label  { font-size:13px; font-weight:700; color:#374151; line-height:1.1;
-                    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cfg-tab-text   { flex:1; min-width:0; }
+  .cfg-tab-label  { font-size:13.5px; font-weight:700; color:#374151; line-height:1.25; }
   .cfg-tab.active .cfg-tab-label { color:#2E3192; }
-  .cfg-tab-sub    { font-size:10px; color:#9CA3AF; margin-top:1px; white-space:nowrap;
-                    overflow:hidden; text-overflow:ellipsis; }
-  .cfg-tab-arr    { opacity:0; transition:opacity .15s; color:#2E3192; }
+  .cfg-tab-sub    { font-size:11.5px; color:#9CA3AF; margin-top:2px; line-height:1.3;
+                    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .cfg-tab-arr    { opacity:0; transition:opacity .15s; color:#2E3192; flex-shrink:0; }
   .cfg-tab.active .cfg-tab-arr { opacity:1; }
+  @media (max-width: 900px) {
+    .cfg-body { flex-direction:column; }
+    .cfg-tabs { width:auto; flex-direction:row; overflow-x:auto; overflow-y:hidden; border-right:none; border-bottom:1px solid #ECEDF8; padding:10px; gap:6px; }
+    .cfg-tabs-tit, .cfg-tab-sub, .cfg-tab-arr { display:none; }
+    .cfg-tab { width:auto; flex-shrink:0; padding:8px 12px; }
+    .cfg-tab-label { white-space:nowrap; }
+    .cfg-tab.active::before { left:10px; right:10px; top:auto; bottom:0; width:auto; height:3px; border-radius:3px 3px 0 0; }
+    .cfg-content { padding:18px 14px; }
+    .cfg-content .g2, .cfg-content .g3 { grid-template-columns:1fr; }
+    .cfg-content .span2, .cfg-content .span3 { grid-column:auto; }
+  }
 
   /* ── Content ── */
   .cfg-content { flex:1; min-height:0; overflow-y:auto; padding:28px 32px; }
@@ -974,6 +986,7 @@ export default function ConfiguracionPage() {
 
           {/* Tabs sidebar */}
           <aside className="cfg-tabs">
+            <div className="cfg-tabs-tit">Ajustes</div>
             {TABS.map(({ id, label, sub, Icon, color }) => (
               <button key={id} className={`cfg-tab${tab===id?' active':''}`} onClick={() => setTab(id)}>
                 <div className="cfg-tab-icon"

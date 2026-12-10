@@ -542,7 +542,7 @@ export default function LoginPage() {
                 <span className="lv4-sec-badge">
                   <span className="lv4-sec-dot"/> Sistema activo
                 </span>
-                <span>Orquídea ERP v1.0.0</span>
+                <span>Orquídea ERP v{__APP_VERSION__}</span>
               </div>
             </div>
 

@@ -1,6 +1,6 @@
 {
   "name": "orquidea-web",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Frontend — Sistema de Gestión Funeraria Orquídea",
   "type": "module",
   "scripts": {

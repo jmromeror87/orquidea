@@ -1,6 +1,6 @@
 {
   "name": "orquidea-api",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "API REST — Sistema de Gestión Funeraria Orquídea",
   "type": "module",
   "main": "src/server.js",
