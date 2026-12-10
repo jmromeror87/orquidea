@@ -109,7 +109,6 @@ import { useState, useEffect } from 'react'
 import api from '../../services/api.js'
 
 export default function Footer() {
-  const fecha = new Date().toISOString().slice(0, 10)
   const [razonSocial, setRazonSocial] = useState('Funeraria San José De Ábrego S.A.S')
 
   useEffect(() => {
@@ -125,8 +124,8 @@ export default function Footer() {
       <footer className="ftr">
 
         <div className="ftr-left">
-          <div className="ftr-version">v1.0.0</div>
-          <span className="ftr-build">build #1 · {fecha}</span>
+          <div className="ftr-version" title={__APP_COMMIT__ ? `Commit ${__APP_COMMIT__}` : undefined}>v{__APP_VERSION__}</div>
+          <span className="ftr-build">build #{__APP_BUILD__} · {__APP_FECHA__}</span>
           <div className="ftr-sep" />
           <div className="ftr-status">
             <div className="ftr-dot" />
