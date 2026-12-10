@@ -440,7 +440,7 @@ export default function AgendaPage() {
     const f = e => setTelefono(e.matches)
     mq.addEventListener('change', f); return () => mq.removeEventListener('change', f)
   }, [])
-  useEffect(() => { const api_ = cal.current?.getApi(); if (api_) api_.changeView(telefono ? 'timeGridDay' : 'timeGridWeek') }, [telefono])
+  // La agenda abre siempre en la vista Mes (en cualquier pantalla)
 
   const cargarCat = useCallback(() => api.get('/agenda/catalogos').then(r => {
     const d = r.data.data; setCat(d)
@@ -570,7 +570,7 @@ export default function AgendaPage() {
             ref={cal}
             plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, listPlugin]}
             locale={esLocale} timeZone="local" firstDay={1}
-            initialView={telefono ? 'timeGridDay' : 'timeGridWeek'} height="100%"
+            initialView="dayGridMonth" height="100%"
             headerToolbar={movil ? { left: 'prev,next', center: 'title', right: 'today' } : { left: 'today prev,next', center: 'title', right: 'timeGridDay,timeGridWeek,dayGridMonth,listWeek' }}
             footerToolbar={movil ? { center: 'timeGridDay,timeGridWeek,dayGridMonth,listWeek' } : false}
             views={movil ? {
