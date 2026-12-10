@@ -16,9 +16,10 @@
  * ║  comercialización sin autorización escrita del titular.                ║
  * ╚══════════════════════════════════════════════════════════════════════════╝
  *
- * Cada persona maneja su propia agenda; gerencia y administradores manejan la
- * de todos. Todos ven la disponibilidad de los demás (lo privado sale como
- * "Ocupado") para poder programar reuniones.
+ * Cada persona ve y maneja su propia agenda. Gerencia (superadmin) ve la de
+ * todos y agenda al personal sin usuario. Editar o eliminar una actividad es
+ * solo de quien la creó. Todos ven la disponibilidad de los demás (como
+ * "Ocupado" o "Ausente") para poder programar reuniones.
  */
 import pool from '../config/database.js'
 import * as A from '../services/agenda.service.js'
@@ -72,7 +73,7 @@ export async function actualizar(req, reply) {
 export async function eliminar(req, reply) {
   const { rows: [ex] } = await pool.query("SELECT * FROM agenda_eventos WHERE id = $1 AND estado = 'ACTIVO'", [req.params.id])
   if (!ex) return reply.code(404).send({ error: 'La actividad ya no existe' })
-  if (!A.ADMIN.includes(req.user.rol) && ex.creado_por !== req.user.id) return reply.code(403).send({ error: 'Solo quien creó la actividad (o gerencia) puede eliminarla' })
+  if (ex.creado_por !== req.user.id) return reply.code(403).send({ error: 'Solo quien creó la actividad puede eliminarla' })
   const { fecha } = req.query
   if (fecha && ex.recurrencia !== 'NINGUNA') {
     if (!FECHA.test(fecha)) return reply.code(400).send({ error: 'Fecha no válida' })

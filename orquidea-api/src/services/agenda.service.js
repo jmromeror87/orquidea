@@ -24,7 +24,9 @@
  */
 import pool from '../config/database.js'
 
-export const ADMIN = ['superadmin', 'administrador']
+// Gerencia: ve la agenda de todos y agenda al personal sin usuario. Editar o
+// eliminar una actividad es SOLO de quien la creó (ni otro de gerencia).
+export const ADMIN = ['superadmin']
 const OFF = '-05:00'
 const H = 3600e3, DIA = 24 * H
 
@@ -145,7 +147,7 @@ export async function eventos(desde, hasta, ids, yo) {
         participantes: part, respuestas: e.participantes, recurrencia: e.recurrencia, recurrencia_hasta: soloFecha(e.recurrencia_hasta),
         fecha_ocurrencia: fechaLocal(o.ini), privado: e.privado,
         serie_inicio: e.todo_el_dia ? fechaLocal(e.inicio) : isoLocal(e.inicio), serie_fin: e.todo_el_dia ? fechaLocal(e.fin) : isoLocal(e.fin), creador: e.creador, creado_por: e.creado_por,
-        editable: esAdmin || e.creado_por === yo.id, _ini: o.ini, _fin: o.fin,
+        editable: e.creado_por === yo.id, _ini: o.ini, _fin: o.fin,
       })
     }
   }
@@ -204,7 +206,7 @@ export async function eventos(desde, hasta, ids, yo) {
         titulo: `Cumpleaños de ${p.nombre}`, inicio: f, fin: sumarDias(f, 1), participantes: [p.id], _ini: deLocal(f), _fin: deLocal(sumarDias(f, 1)) })
     }
   }
-  // Gerencia y administradores ven la agenda de todos. Un empleado ve solo la
+  // Gerencia (superadmin) ve la agenda de todos. Cualquier otro usuario ve solo la
   // suya: lo que creó, aquello a lo que está invitado y lo que le asignaron.
   if (esAdmin) return out
   const yoId = 'u:' + yo.id
@@ -260,7 +262,7 @@ export async function validar(body, yo, existente = null) {
     if (!part.includes('u:' + yo.id)) return { error: 'Usted debe estar entre las personas de la actividad. Para la agenda de otros, pídale a gerencia.' }
     if (tipo.es_ausencia && part.length > 1) return { error: 'Cada persona registra su propia ausencia; las de otros las registra gerencia.' }
   }
-  if (existente && !esAdmin && existente.creado_por !== yo.id) return { error: 'Solo quien creó la actividad (o gerencia) puede cambiarla' }
+  if (existente && existente.creado_por !== yo.id) return { error: 'Solo quien creó la actividad puede cambiarla' }
   if (!body.inicio || !body.fin) return { error: 'Indique cuándo empieza y cuándo termina' }
   const todo = !!body.todo_el_dia
   const ini = todo ? deLocal(String(body.inicio).slice(0, 10)) : new Date(body.inicio)
