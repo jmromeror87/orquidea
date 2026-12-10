@@ -36,6 +36,7 @@ export const MODULOS = [
   { key:'memoriales',    label:'Memoriales',     icon:'🕯️', color:'#4C1D95', rutas:['/memoriales'],         desc:'Novenarios, aniversarios y misas del sitio web' },
   { key:'cartera',       label:'Cartera',        icon:'💰', color:'#EF4444', rutas:['/pagos'],              desc:'Pagos, cuotas y cartera de contratos y pólizas' },
   { key:'recaudo',       label:'Recaudo',        icon:'🛣️', color:'#6366F1', rutas:['/recaudo'],            desc:'Cobro en campo: calendario, rutas del día e indicadores' },
+  { key:'nomina',        label:'Nómina',         icon:'💵', color:'#047857', rutas:['/nomina'],             desc:'Empleados, personal de servicio, liquidación y pago de nómina' },
   { key:'tesoreria',     label:'Tesorería',      icon:'🏦', color:'#0D9488', rutas:['/tesoreria'],          desc:'Cuentas de caja y bancos, traslados y comprobantes' },
   { key:'contabilidad',  label:'Contabilidad',   icon:'📚', color:'#4338CA', rutas:['/contabilidad'],       desc:'PUC, libro diario y reportes contables' },
   { key:'reportes',      label:'Reportes',       icon:'📈', color:'#0284C7', rutas:['/reportes'],           desc:'Informes y estadísticas' },

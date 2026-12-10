@@ -14,7 +14,7 @@ import {
   LayoutDashboard, Users, Package, FileText,
   CreditCard, BarChart2, Settings, UserCog,
   ChevronLeft, ChevronRight, MapPin, ShieldCheck, Warehouse, ShoppingCart, Wallet,
-  Percent, Handshake, Store, Flower2, UserPlus, BookOpen, Landmark, ShieldAlert, CalendarDays, X,
+  Percent, Handshake, Store, Flower2, UserPlus, BookOpen, Landmark, ShieldAlert, CalendarDays, X, BadgeDollarSign,
 } from 'lucide-react'
 import { useAuthStore } from '../../store/auth.store.js'
 import api from '../../services/api.js'
@@ -57,6 +57,7 @@ const GRUPOS = [
       { to: '/pagos',             label: 'Cartera',           Icon: CreditCard, grad: 'linear-gradient(135deg,#EF4444,#DC2626)', roles: [...OPS,'contador'] },
       { to: '/cartera-convenios', label: 'Cartera Convenios', Icon: Wallet,     grad: 'linear-gradient(135deg,#0891B2,#0E7490)', roles: [...ADMIN,'contador'] },
       { to: '/recaudo',           label: 'Recaudo',           Icon: Wallet,     grad: 'linear-gradient(135deg,#6366F1,#4338CA)', roles: [...OPS,'asesor_comercial'] },
+      { to: '/nomina',            label: 'Nómina',            Icon: BadgeDollarSign, grad: 'linear-gradient(135deg,#059669,#047857)', roles: [...ADMIN,'contador'] },
       { to: '/tesoreria',         label: 'Tesorería',         Icon: Landmark,   grad: 'linear-gradient(135deg,#0D9488,#0F766E)', roles: [...ADMIN,'contador'] },
       { to: '/contabilidad',      label: 'Contabilidad',      Icon: BookOpen,   grad: 'linear-gradient(135deg,#4338CA,#312E81)', roles: [...ADMIN,'contador'] },
       { to: '/reportes',          label: 'Reportes',          Icon: BarChart2,  grad: 'linear-gradient(135deg,#0EA5E9,#0284C7)', roles: [...ADMIN,'contador'] },

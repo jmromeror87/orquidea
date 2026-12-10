@@ -383,3 +383,36 @@ export async function reversarComprobante(client, comprobante_id, { motivo, usua
 
   return reversa.rows[0]
 }
+
+/**
+ * Comprobante de nómina (causación): N líneas débito/crédito ya armadas por el
+ * módulo de nómina. Valida que cada cuenta exista y acepte movimiento y que el
+ * comprobante cuadre. `lineas`: [{ cuenta, debe, haber, tercero_id, descripcion }]
+ */
+export async function crearComprobanteNomina(client, { lineas, concepto, referencia = null, fecha, sede_id = null, usuario_id, documento_origen_id = null }) {
+  const limpias = lineas
+    .map(l => ({ ...l, debe: Math.round(Number(l.debe || 0) * 100) / 100, haber: Math.round(Number(l.haber || 0) * 100) / 100 }))
+    .filter(l => l.debe > 0 || l.haber > 0)
+  if (!limpias.length) throw Object.assign(new Error('La nómina no tiene valores para contabilizar'), { httpCode: 400 })
+  const debe = Math.round(limpias.reduce((s, l) => s + l.debe, 0) * 100) / 100
+  const haber = Math.round(limpias.reduce((s, l) => s + l.haber, 0) * 100) / 100
+  if (Math.abs(debe - haber) > 0.01) throw Object.assign(new Error(`El comprobante de nómina no cuadra (débitos ${debe} ≠ créditos ${haber})`), { httpCode: 409 })
+  const cuentas = [...new Set(limpias.map(l => l.cuenta))]
+  const { rows } = await client.query('SELECT codigo FROM contabilidad_puc WHERE codigo = ANY($1) AND acepta_movimiento AND activa', [cuentas])
+  const ok = new Set(rows.map(r => r.codigo))
+  const malas = cuentas.filter(c => !ok.has(c))
+  if (malas.length) throw Object.assign(new Error(`Estas cuentas de nómina no existen o no aceptan movimiento: ${malas.join(', ')}. Revíselas en Nómina → Configuración → Cuentas contables.`), { httpCode: 409 })
+  await verificarPeriodoAbierto(client, fecha)
+  const numero = await siguienteNumero(client, 'NOMINA')
+  const { rows: [c] } = await client.query(
+    `INSERT INTO comprobantes_contables (numero, tipo, fecha, fecha_contable, concepto, referencia, estado, documento_origen_tipo, documento_origen_id,
+       sede_id, total_debe, total_haber, usuario_creador, usuario_contabiliza)
+     VALUES ($1,'NOMINA',$2,$2,$3,$4,'CONTABILIZADO','nomina_periodos',$5,$6,$7,$7,$8,$8) RETURNING *`,
+    [numero, fecha, concepto, referencia, documento_origen_id, sede_id, debe, usuario_id])
+  let orden = 0
+  for (const l of limpias)
+    await client.query(
+      `INSERT INTO asientos_contables (comprobante_id, orden, cuenta_codigo, tercero_id, sede_id, debe, haber, descripcion) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [c.id, ++orden, l.cuenta, l.tercero_id || null, sede_id, l.debe, l.haber, l.descripcion || concepto])
+  return c
+}
