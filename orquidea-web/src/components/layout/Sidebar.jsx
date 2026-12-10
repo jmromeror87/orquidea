@@ -14,7 +14,7 @@ import {
   LayoutDashboard, Users, Package, FileText,
   CreditCard, BarChart2, Settings, UserCog,
   ChevronLeft, ChevronRight, MapPin, ShieldCheck, Warehouse, ShoppingCart, Wallet,
-  Percent, Handshake, Store, Flower2, UserPlus, BookOpen, Landmark, ShieldAlert,
+  Percent, Handshake, Store, Flower2, UserPlus, BookOpen, Landmark, ShieldAlert, CalendarDays
 } from 'lucide-react'
 import { useAuthStore } from '../../store/auth.store.js'
 import api from '../../services/api.js'
@@ -30,6 +30,7 @@ const GRUPOS = [
     color: '#2E3192',
     items: [
       { to: '/dashboard',  label: 'Dashboard',  Icon: LayoutDashboard, grad: 'linear-gradient(135deg,#6366F1,#4338CA)', roles: TODOS },
+      { to: '/agenda',     label: 'Agenda',     Icon: CalendarDays,    grad: 'linear-gradient(135deg,#4F46E5,#3730A3)', roles: TODOS },
     ],
   },
   {

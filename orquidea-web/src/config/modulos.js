@@ -24,6 +24,7 @@
  */
 export const MODULOS = [
   { key:'dashboard',     label:'Dashboard',      icon:'📊', color:'#6366F1', rutas:['/dashboard'],          desc:'Panel principal y resumen de la funeraria' },
+  { key:'agenda',        label:'Agenda',         icon:'📅', color:'#4338CA', rutas:['/agenda'],             desc:'Actividades y ausencias de todo el personal' },
   { key:'terceros',      label:'Terceros',       icon:'👥', color:'#10B981', rutas:['/terceros'],           desc:'Clientes, difuntos, proveedores y demás personas' },
   { key:'contratos',     label:'Contratos',      icon:'📄', color:'#F59E0B', rutas:['/contratos'],          desc:'Contratos y previsión funeraria' },
   { key:'servicios',     label:'Servicios',      icon:'🌸', color:'#8B5CF6', rutas:['/servicios'],          desc:'Servicios funerarios' },

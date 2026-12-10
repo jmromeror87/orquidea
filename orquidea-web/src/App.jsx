@@ -42,6 +42,7 @@ import PlanesPolizaPage  from './pages/polizas/PlanesPolizaPage.jsx'
 import InventarioPage    from './pages/inventario/InventarioPage.jsx'
 import ComprasPage       from './pages/compras/ComprasPage.jsx'
 import RecaudoPage      from './pages/recaudo/RecaudoPage.jsx'
+import AgendaPage       from './pages/agenda/AgendaPage.jsx'
 import AsesoresPage     from './pages/asesores/AsesoresPage.jsx'
 import ConveniosPage    from './pages/convenios/ConveniosPage.jsx'
 import CarteraConveniosPage from './pages/convenios/CarteraConveniosPage.jsx'
@@ -116,6 +117,7 @@ export default function App() {
         <Route path="/inventario"    element={<InventarioPage />} />
         <Route path="/compras"       element={<ComprasPage />} />
         <Route path="/recaudo"       element={<RecaudoPage />} />
+        <Route path="/agenda"        element={<AgendaPage />} />
         <Route path="/asesores"      element={<AsesoresPage />} />
         <Route path="/convenios"     element={<ConveniosPage />} />
         <Route path="/cartera-convenios" element={<CarteraConveniosPage />} />

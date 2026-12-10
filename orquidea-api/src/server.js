@@ -70,6 +70,7 @@ import notificacionesRoutes from './routes/notificaciones.routes.js'
 import contabilidadRoutes   from './routes/contabilidad.routes.js'
 import tesoreriaRoutes      from './routes/tesoreria.routes.js'
 import auditoriaRoutes      from './routes/auditoria.routes.js'
+import agendaRoutes from './routes/agenda.routes.js'
 import { registrarAuditoria } from './services/auditoria.service.js'
 import { afectaLanding, avisarLanding } from './services/landing.service.js'
 
@@ -194,6 +195,7 @@ app.register(notificacionesRoutes, { prefix: '/api/notificaciones' })
 app.register(contabilidadRoutes,   { prefix: '/api/contabilidad' })
 app.register(tesoreriaRoutes,      { prefix: '/api/tesoreria' })
 app.register(auditoriaRoutes,      { prefix: '/api/auditoria' })
+app.register(agendaRoutes,         { prefix: '/api/agenda' })
 
 // ── Renovación anual de pólizas: sube la cuota en el aniversario o el 1 de
 // enero (según Parámetros) con el % del salario mínimo. Corre cada noche y al
