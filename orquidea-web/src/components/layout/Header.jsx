@@ -20,6 +20,7 @@ const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:3001').rep
 
 const RUTAS = {
   '/dashboard':    { modulo:'Dashboard',            titulo:'Panel Principal',          sub:'Resumen de operaciones de la funeraria',        color:'#6366F1' },
+  '/agenda':       { modulo:'Agenda',               titulo:'Agenda del Personal',      sub:'Actividades, ausencias y disponibilidad de todo el equipo', color:'#4338CA' },
   '/terceros':     { modulo:'Terceros',              titulo:'Terceros',                  sub:'Clientes, titulares, beneficiarios y difuntos', color:'#10B981' },
   '/contratos':    { modulo:'Contratos',            titulo:'Contratos de Servicio',     sub:'Previsión funeraria y contratos activos',        color:'#F59E0B' },
   '/servicios':    { modulo:'Servicios',            titulo:'Servicios Funerarios',      sub:'Registro y seguimiento de servicios',            color:'#8B5CF6' },
