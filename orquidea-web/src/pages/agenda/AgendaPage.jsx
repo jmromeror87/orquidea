@@ -436,6 +436,7 @@ export default function AgendaPage() {
 
   const cargarCat = useCallback(() => api.get('/agenda/catalogos').then(r => {
     const d = r.data.data; setCat(d)
+    if (!d.admin) { setSel([d.yo]); return }
     setSel(s => s.length ? s : (() => { try { const g = JSON.parse(localStorage.getItem('agenda-sel') || 'null'); if (Array.isArray(g) && g.length) return g } catch { /* sin preferencia guardada */ } return d.personas.filter(p => p.tipo === 'USUARIO').map(p => p.id) })())
   }).catch(e => toast.error(errorDe(e, 'No se pudo cargar la agenda'))), [])
   useEffect(() => { cargarCat() }, [cargarCat])
@@ -500,7 +501,7 @@ export default function AgendaPage() {
   const personal = cat.personas.filter(p => p.tipo === 'PERSONAL' && coincide(p))
   const toggle = id => setSel(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id])
   const Persona = ({ p }) => (
-    <div className="ag-per" onClick={() => toggle(p.id)} title={sel.includes(p.id) ? 'Ocultar su agenda' : 'Ver su agenda'}>
+    <div className="ag-per" onClick={() => cat.admin && toggle(p.id)} title={!cat.admin ? 'Su agenda' : sel.includes(p.id) ? 'Ocultar su agenda' : 'Ver su agenda'}>
       <span className={`ag-chk${sel.includes(p.id) ? ' on' : ''}`} style={{ '--c': p.color }}>{sel.includes(p.id) && <Check size={11} color="#fff" strokeWidth={3.5}/>}</span>
       <div style={{ flex: 1, minWidth: 0 }}>{p.nombre}{p.id === cat.yo && <span style={{ color: '#4338CA', fontWeight: 800 }}> · yo</span>}<small>{p.tipo === 'USUARIO' ? (ROLES[p.cargo] || p.cargo) : p.cargo}</small></div>
       {(cat.admin || p.id === cat.yo) && <button type="button" onClick={e => { e.stopPropagation(); setDatosPer(p) }} title="Cumpleaños y color" style={{ border: 'none', background: 'none', cursor: 'pointer', color: p.nacimiento ? '#DB2777' : '#CBD5E1', padding: 2, display: 'flex' }}><Cake size={14}/></button>}
@@ -522,6 +523,12 @@ export default function AgendaPage() {
             <div className="ag-sec">Ausentes hoy</div>
             {ausentesHoy.map(a => <div key={a.id} className="ag-aus"><b>{a.participantes.map(id => pid[id]?.nombre).filter(Boolean).join(', ')}</b> · {a.tipo_nombre}{!a.todo_el_dia ? ` (${a.inicio.slice(11, 16)}–${a.fin.slice(11, 16)})` : ''}</div>)}
           </>}
+          {!cat.admin && <>
+            <div className="ag-sec">Mi agenda</div>
+            {cat.personas.filter(p => p.id === cat.yo).map(p => <Persona key={p.id} p={p}/>)}
+            <div style={{ fontSize: 11.5, color: '#64748B', margin: '6px 4px 0', lineHeight: 1.45 }}>Aquí ve lo que usted creó, las reuniones a las que lo invitaron y lo que le asignaron. Para saber cuándo están libres los demás, use "Buscar día para reunión".</div>
+          </>}
+          {cat.admin && <>
           <div className="ag-sec">Agendas</div>
           <input className="ag-buscar" value={qPer} onChange={e => setQPer(e.target.value)} placeholder="Buscar persona"/>
           <div className="ag-sec">Usuarios ({usuarios.length})
@@ -533,6 +540,7 @@ export default function AgendaPage() {
           </div>
           {personal.slice(0, b ? 200 : 40).map(p => <Persona key={p.id} p={p}/>)}
           {!b && personal.length > 40 && <div style={{ fontSize: 11.5, color: '#94A3B8', padding: '4px 6px' }}>Escriba un nombre para ver el resto del personal.</div>}
+          </>}
           <div className="ag-sec">Tipos</div>
           {cat.tipos.map(t => (
             <div key={t.codigo} className="ag-per" onClick={() => setOcultosTipo(o => o.includes(t.codigo) ? o.filter(x => x !== t.codigo) : [...o, t.codigo])}>
@@ -546,7 +554,7 @@ export default function AgendaPage() {
       <main className="ag-main">
         <div className="ag-head"><h1><CalendarDays size={22} color="#4338CA"/>Agenda</h1>
           <span className="ag-solo-pc" style={{ fontSize: 12, color: '#64748B' }}>{sel.length} agenda{sel.length === 1 ? '' : 's'} a la vista</span>
-          <button className="ag-ibtn ag-solo-movil" onClick={() => setPanel(true)}><Users size={15}/>Personas ({sel.length}){ausentesHoy.length > 0 && <span style={{ background: '#DC2626', color: '#fff', borderRadius: 10, padding: '0 6px', fontSize: 10.5 }}>{ausentesHoy.length} ausente{ausentesHoy.length > 1 ? 's' : ''}</span>}</button>
+          <button className="ag-ibtn ag-solo-movil" onClick={() => setPanel(true)}><Users size={15}/>{cat.admin ? `Personas (${sel.length})` : 'Mi agenda'}{ausentesHoy.length > 0 && <span style={{ background: '#DC2626', color: '#fff', borderRadius: 10, padding: '0 6px', fontSize: 10.5 }}>{ausentesHoy.length} ausente{ausentesHoy.length > 1 ? 's' : ''}</span>}</button>
           <button className="ag-ibtn ag-solo-movil" onClick={() => setBuscar(true)} title="Buscar día para reunión"><CalendarSearch size={15}/>Buscar día</button>
         </div>
         <div className="ag-cal">

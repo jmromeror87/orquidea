@@ -204,7 +204,11 @@ export async function eventos(desde, hasta, ids, yo) {
         titulo: `Cumpleaños de ${p.nombre}`, inicio: f, fin: sumarDias(f, 1), participantes: [p.id], _ini: deLocal(f), _fin: deLocal(sumarDias(f, 1)) })
     }
   }
-  return out
+  // Gerencia y administradores ven la agenda de todos. Un empleado ve solo la
+  // suya: lo que creó, aquello a lo que está invitado y lo que le asignaron.
+  if (esAdmin) return out
+  const yoId = 'u:' + yo.id
+  return out.filter(e => e.creado_por === yo.id || (e.participantes || []).includes(yoId))
 }
 
 // ── Disponibilidad: días y horas en que TODAS las personas están libres ─────
@@ -215,6 +219,7 @@ export async function eventos(desde, hasta, ids, yo) {
  * @param dias       días de la semana laborables (0 = domingo)
  */
 export async function disponibilidad({ ids, desde, hasta, duracion = 60, horaIni = '08:00', horaFin = '18:00', dias = [1, 2, 3, 4, 5, 6], yo }) {
+  const verDetalle = ADMIN.includes(yo.rol)
   const ini = deLocal(desde), fin = deLocal(sumarDias(hasta, 1))
   const [evs, tps, gente] = await Promise.all([eventos(ini, fin, ids, { ...yo, rol: 'superadmin' }), tipos(), personas()])
   const bloquea = Object.fromEntries(tps.map(t => [t.codigo, t]))
@@ -231,7 +236,7 @@ export async function disponibilidad({ ids, desde, hasta, duracion = 60, horaIni
       if (a >= b) continue
       const quienes = e.participantes.filter(p => ids.includes(p))
       if (!quienes.length) continue
-      for (const q of quienes) (t.es_ausencia ? ausentes : ocupados).push({ persona: nom[q] || q, que: t.es_ausencia ? t.nombre : e.titulo, desde: isoLocal(e._ini), hasta: isoLocal(e._fin), todo_el_dia: !!e.todo_el_dia })
+      for (const q of quienes) (t.es_ausencia ? ausentes : ocupados).push({ persona: nom[q] || q, que: q === 'u:' + yo.id || verDetalle ? (t.es_ausencia ? t.nombre : e.titulo) : (t.es_ausencia ? 'Ausente' : 'Ocupado'), desde: isoLocal(e._ini), hasta: isoLocal(e._fin), todo_el_dia: !!e.todo_el_dia })
       libres = libres.flatMap(([x, y]) => (b <= x || a >= y) ? [[x, y]] : [[x, a], [b, y]].filter(([p, q]) => q - p > 0))
     }
     const huecos = libres.filter(([x, y]) => y - x >= duracion * 60e3).map(([x, y]) => ({ desde: isoLocal(x), hasta: isoLocal(y) }))
