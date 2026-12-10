@@ -37,14 +37,14 @@ export async function getDashboard(req, reply) {
         (SELECT COUNT(*) FROM polizas WHERE estado='VIGENTE' AND ($1::uuid[] IS NULL OR sede_id = ANY($1::uuid[]))) AS polizas_vigentes,
         (SELECT COUNT(*) FROM polizas WHERE estado IN ('VIGENTE','SUSPENDIDA','VENCIDA') AND meses_mora > 0 AND ($1::uuid[] IS NULL OR sede_id = ANY($1::uuid[]))) AS polizas_mora,
         (SELECT COALESCE(SUM(monto),0) FROM (
-          SELECT monto FROM pagos_poliza pp JOIN polizas p ON p.id=pp.poliza_id WHERE DATE_TRUNC('month',pp.fecha_pago)=DATE_TRUNC('month',NOW()) AND pp.anulado=FALSE AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[]))
+          SELECT monto FROM pagos_poliza pp JOIN polizas p ON p.id=pp.poliza_id WHERE pp.fecha_pago >= DATE_TRUNC('month',CURRENT_DATE) AND pp.fecha_pago < DATE_TRUNC('month',CURRENT_DATE) + INTERVAL '1 month' AND pp.anulado=FALSE AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[]))
           UNION ALL
-          SELECT monto FROM pagos_contrato pc JOIN contratos c ON c.id=pc.contrato_id WHERE DATE_TRUNC('month',pc.fecha_pago)=DATE_TRUNC('month',NOW()) AND pc.anulado=FALSE AND ($1::uuid[] IS NULL OR c.sede_id = ANY($1::uuid[]))
+          SELECT monto FROM pagos_contrato pc JOIN contratos c ON c.id=pc.contrato_id WHERE pc.fecha_pago >= DATE_TRUNC('month',CURRENT_DATE) AND pc.fecha_pago < DATE_TRUNC('month',CURRENT_DATE) + INTERVAL '1 month' AND pc.anulado=FALSE AND ($1::uuid[] IS NULL OR c.sede_id = ANY($1::uuid[]))
         ) t) AS recaudo_mes,
         (SELECT COALESCE(SUM(monto),0) FROM (
-          SELECT monto FROM pagos_poliza pp JOIN polizas p ON p.id=pp.poliza_id WHERE DATE_TRUNC('month',pp.fecha_pago)=DATE_TRUNC('month',NOW()-INTERVAL '1 month') AND pp.anulado=FALSE AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[]))
+          SELECT monto FROM pagos_poliza pp JOIN polizas p ON p.id=pp.poliza_id WHERE pp.fecha_pago >= DATE_TRUNC('month',CURRENT_DATE) - INTERVAL '1 month' AND pp.fecha_pago < DATE_TRUNC('month',CURRENT_DATE) AND pp.anulado=FALSE AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[]))
           UNION ALL
-          SELECT monto FROM pagos_contrato pc JOIN contratos c ON c.id=pc.contrato_id WHERE DATE_TRUNC('month',pc.fecha_pago)=DATE_TRUNC('month',NOW()-INTERVAL '1 month') AND pc.anulado=FALSE AND ($1::uuid[] IS NULL OR c.sede_id = ANY($1::uuid[]))
+          SELECT monto FROM pagos_contrato pc JOIN contratos c ON c.id=pc.contrato_id WHERE pc.fecha_pago >= DATE_TRUNC('month',CURRENT_DATE) - INTERVAL '1 month' AND pc.fecha_pago < DATE_TRUNC('month',CURRENT_DATE) AND pc.anulado=FALSE AND ($1::uuid[] IS NULL OR c.sede_id = ANY($1::uuid[]))
         ) t) AS recaudo_mes_anterior,
         (SELECT COALESCE(SUM(monto),0) FROM (
           SELECT monto FROM pagos_poliza pp JOIN polizas p ON p.id=pp.poliza_id WHERE pp.fecha_pago >= DATE_TRUNC('month',NOW()-INTERVAL '1 month') AND pp.fecha_pago <= (CURRENT_DATE - INTERVAL '1 month') AND pp.anulado=FALSE AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[]))
@@ -65,14 +65,23 @@ export async function getDashboard(req, reply) {
     pool.query(`
       WITH meses AS (
         SELECT generate_series(DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '6 months', DATE_TRUNC('month', CURRENT_DATE), INTERVAL '1 month')::date AS m
+      ), rec AS MATERIALIZED (
+        SELECT DATE_TRUNC('month', pp.fecha_pago)::date AS m, SUM(pp.monto) AS v
+          FROM pagos_poliza pp JOIN polizas p ON p.id = pp.poliza_id
+         WHERE NOT pp.anulado AND pp.fecha_pago >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '6 months'
+           AND pp.fecha_pago < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'
+           AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[]))
+         GROUP BY 1
+        UNION ALL
+        SELECT DATE_TRUNC('month', pc.fecha_pago)::date, SUM(pc.monto)
+          FROM pagos_contrato pc JOIN contratos c ON c.id = pc.contrato_id
+         WHERE NOT pc.anulado AND pc.fecha_pago >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '6 months'
+           AND pc.fecha_pago < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'
+           AND ($1::uuid[] IS NULL OR c.sede_id = ANY($1::uuid[]))
+         GROUP BY 1
       )
       SELECT TO_CHAR(m, 'YYYY-MM') AS clave, EXTRACT(MONTH FROM m)::int AS mes_num, EXTRACT(YEAR FROM m)::int AS anio,
-        (SELECT COALESCE(SUM(pp.monto),0) FROM pagos_poliza pp JOIN polizas p ON p.id = pp.poliza_id
-          WHERE NOT pp.anulado AND pp.fecha_pago >= m AND pp.fecha_pago < m + INTERVAL '1 month'
-            AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[])))
-        + (SELECT COALESCE(SUM(pc.monto),0) FROM pagos_contrato pc JOIN contratos c ON c.id = pc.contrato_id
-          WHERE NOT pc.anulado AND pc.fecha_pago >= m AND pc.fecha_pago < m + INTERVAL '1 month'
-            AND ($1::uuid[] IS NULL OR c.sede_id = ANY($1::uuid[]))) AS recaudado,
+        COALESCE((SELECT SUM(v) FROM rec WHERE rec.m = meses.m), 0) AS recaudado,
         (SELECT COALESCE(SUM(p.valor_cuota),0) FROM polizas p
           WHERE p.fecha_inicio < m + INTERVAL '1 month' AND p.estado <> 'EJECUTADA'
             AND (p.estado <> 'CANCELADA' OR p.fecha_cancelacion >= m)
@@ -154,17 +163,31 @@ export async function getDashboard(req, reply) {
     pool.query(`
       WITH dias AS (
         SELECT generate_series(DATE_TRUNC('month', CURRENT_DATE), DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month' - INTERVAL '1 day', INTERVAL '1 day')::date AS d
-      ), ult AS (SELECT EXTRACT(DAY FROM DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month' - INTERVAL '1 day')::int AS u)
+      ), ult AS (SELECT EXTRACT(DAY FROM DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month' - INTERVAL '1 day')::int AS u
+      ), rec AS MATERIALIZED (
+        SELECT pp.fecha_pago::date AS d, SUM(pp.monto) AS v
+          FROM pagos_poliza pp JOIN polizas p ON p.id = pp.poliza_id
+         WHERE NOT pp.anulado AND pp.fecha_pago >= DATE_TRUNC('month', CURRENT_DATE)
+           AND pp.fecha_pago < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'
+           AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[]))
+         GROUP BY 1
+        UNION ALL
+        SELECT pc.fecha_pago::date, SUM(pc.monto)
+          FROM pagos_contrato pc JOIN contratos c ON c.id = pc.contrato_id
+         WHERE NOT pc.anulado AND pc.fecha_pago >= DATE_TRUNC('month', CURRENT_DATE)
+           AND pc.fecha_pago < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'
+           AND ($1::uuid[] IS NULL OR c.sede_id = ANY($1::uuid[]))
+         GROUP BY 1
+      ), esp AS MATERIALIZED (
+        SELECT LEAST(EXTRACT(DAY FROM p.fecha_inicio)::int, ult.u) AS dia, p.fecha_inicio, p.valor_cuota
+          FROM polizas p, ult
+         WHERE p.estado <> 'EJECUTADA'
+           AND (p.estado <> 'CANCELADA' OR p.fecha_cancelacion >= DATE_TRUNC('month', CURRENT_DATE))
+           AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[]))
+      )
       SELECT TO_CHAR(d, 'YYYY-MM-DD') AS clave, EXTRACT(DAY FROM d)::int AS dia_num,
-        (SELECT COALESCE(SUM(pp.monto),0) FROM pagos_poliza pp JOIN polizas p ON p.id = pp.poliza_id
-          WHERE NOT pp.anulado AND pp.fecha_pago = d AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[])))
-        + (SELECT COALESCE(SUM(pc.monto),0) FROM pagos_contrato pc JOIN contratos c ON c.id = pc.contrato_id
-          WHERE NOT pc.anulado AND pc.fecha_pago = d AND ($1::uuid[] IS NULL OR c.sede_id = ANY($1::uuid[]))) AS recaudado,
-        (SELECT COALESCE(SUM(p.valor_cuota),0) FROM polizas p, ult
-          WHERE p.fecha_inicio <= d AND p.estado <> 'EJECUTADA'
-            AND (p.estado <> 'CANCELADA' OR p.fecha_cancelacion >= DATE_TRUNC('month', CURRENT_DATE))
-            AND LEAST(EXTRACT(DAY FROM p.fecha_inicio)::int, ult.u) = EXTRACT(DAY FROM d)::int
-            AND ($1::uuid[] IS NULL OR p.sede_id = ANY($1::uuid[]))) AS esperado
+        COALESCE((SELECT SUM(v) FROM rec WHERE rec.d = dias.d), 0) AS recaudado,
+        (SELECT COALESCE(SUM(esp.valor_cuota),0) FROM esp WHERE esp.fecha_inicio <= dias.d AND esp.dia = EXTRACT(DAY FROM dias.d)::int) AS esperado
       FROM dias ORDER BY d
     `, s),
   ])

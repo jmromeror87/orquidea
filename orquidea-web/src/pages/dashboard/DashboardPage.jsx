@@ -275,7 +275,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
   const [now, setNow]         = useState(new Date())
-  const [vistaRecaudo, setVistaRecaudo] = useState('mensual') // 'mensual' | 'diario'
+  const [vistaRecaudo, setVistaRecaudo] = useState('diario') // 'diario' (por defecto) | 'mensual'
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000)
@@ -443,15 +443,6 @@ export default function DashboardPage() {
                   </h3>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button
-                      onClick={() => setVistaRecaudo('mensual')}
-                      style={{
-                        ...styles.badge, cursor: 'pointer', border: 'none',
-                        opacity: vistaRecaudo === 'mensual' ? 1 : 0.5,
-                      }}
-                    >
-                      Últimos 6 meses
-                    </button>
-                    <button
                       onClick={() => setVistaRecaudo('diario')}
                       style={{
                         ...styles.badge, cursor: 'pointer', border: 'none',
@@ -459,6 +450,15 @@ export default function DashboardPage() {
                       }}
                     >
                       Este mes por día
+                    </button>
+                    <button
+                      onClick={() => setVistaRecaudo('mensual')}
+                      style={{
+                        ...styles.badge, cursor: 'pointer', border: 'none',
+                        opacity: vistaRecaudo === 'mensual' ? 1 : 0.5,
+                      }}
+                    >
+                      Últimos 6 meses
                     </button>
                   </div>
                 </div>
