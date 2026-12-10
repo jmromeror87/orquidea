@@ -99,6 +99,10 @@ const CSS = `
     color: #fff;
     white-space: nowrap;
   }
+  @media (max-width: 900px) {
+    .ftr-right, .ftr-copy, .ftr-build, .ftr-sep { display:none !important; }
+    .ftr { padding:4px 10px !important; min-height:0 !important; }
+  }
 `
 
 import { useState, useEffect } from 'react'

@@ -49,9 +49,9 @@ const CSS = `
 .ag { display:flex; height:100%; min-height:0; background:#F7F8FC; }
 .ag-side { width:290px; flex-shrink:0; background:#fff; border-right:1.5px solid #ECEDF8; display:flex; flex-direction:column; min-height:0; }
 .ag-side-top { padding:18px 16px 10px; display:flex; flex-direction:column; gap:8px; }
-.ag-crear { display:flex; align-items:center; gap:10px; padding:12px 18px; border-radius:16px; border:none; cursor:pointer; font-family:inherit;
-  background:#fff; box-shadow:0 1px 3px rgba(60,64,67,.3), 0 4px 8px 3px rgba(60,64,67,.15); font-size:14px; font-weight:800; color:#1E1B4B; width:max-content; }
-.ag-crear:hover { box-shadow:0 1px 3px rgba(60,64,67,.3), 0 6px 12px 4px rgba(60,64,67,.15); }
+.ag-crear { display:flex; align-items:center; gap:6px; padding:7px 14px 7px 10px; border-radius:10px; border:1.5px solid #E2E5F0; cursor:pointer; font-family:inherit;
+  background:#fff; box-shadow:0 1px 2px rgba(15,23,42,.06); font-size:13px; font-weight:800; color:#1E1B4B; width:max-content; transition:all .15s; }
+.ag-crear:hover { border-color:#16A34A; background:#F0FDF4; }
 .ag-btn2 { display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:10px; border:1.5px solid #E0E7FF; background:#EEF2FF; color:#4338CA; font-size:12.5px; font-weight:800; cursor:pointer; font-family:inherit; }
 .ag-btn2:hover { background:#E0E7FF; }
 .ag-scroll { flex:1; min-height:0; overflow-y:auto; padding:4px 16px 20px; }
@@ -120,7 +120,42 @@ const CSS = `
 .ag-dia.NO_LABORABLE { opacity:.55; }
 .ag-hueco { display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border-radius:20px; border:1.5px solid #86EFAC; background:#fff; color:#15803D; font-size:12px; font-weight:800; cursor:pointer; margin:4px 6px 0 0; font-family:inherit; }
 .ag-hueco:hover { background:#DCFCE7; }
-@media (max-width: 900px) { .ag-side { display:none; } }
+.ag-solo-movil { display:none !important; }
+.ag-fab { display:none; position:fixed; right:18px; bottom:22px; width:56px; height:56px; border-radius:16px; background:#16A34A; color:#fff; border:none;
+  box-shadow:0 8px 22px rgba(22,163,74,.45); z-index:900; align-items:center; justify-content:center; cursor:pointer; }
+.ag-ibtn { display:inline-flex; align-items:center; gap:6px; padding:7px 11px; border-radius:10px; border:1.5px solid #E2E5F0; background:#fff; color:#334155; font-size:12.5px; font-weight:800; cursor:pointer; font-family:inherit; }
+.ag-velo { display:none; }
+.ag-side-x { display:none; }
+@media (max-width: 1200px) { .ag-side { width:250px; } }
+@media (max-width: 900px) {
+  .ag-solo-movil { display:inline-flex !important; }
+  .ag-solo-pc { display:none !important; }
+  .ag-side { position:fixed; top:0; left:0; bottom:0; width:min(320px, 86vw); z-index:1100; transform:translateX(-105%); transition:transform .25s ease; box-shadow:8px 0 30px rgba(0,0,0,.18); }
+  .ag-side.abierto { transform:none; }
+  .ag-velo { display:block; position:fixed; inset:0; background:rgba(15,16,53,.35); z-index:1090; }
+  .ag-side-x { display:flex; position:absolute; top:12px; right:12px; }
+  .ag-fab { display:flex; }
+  .ag-main { padding:10px 10px 12px; }
+  .ag-head { flex-wrap:wrap; gap:8px; }
+  .ag-head h1 { font-size:17px; flex:1; }
+  .ag-cal { padding:6px; border-radius:12px; }
+  .ag-cal .fc .fc-toolbar { flex-wrap:wrap; gap:6px; margin-bottom:8px !important; }
+  .ag-cal .fc .fc-toolbar.fc-footer-toolbar { margin-top:8px; justify-content:center; }
+  .ag-cal .fc .fc-toolbar-title { font-size:15px; }
+  .ag-cal .fc .fc-button { padding:5px 9px; font-size:12px; }
+  .ag-cal .fc { font-size:12px; }
+  .ag-ov { padding:0; align-items:stretch; }
+  .ag-md, .ag-md.ancho { width:100%; max-height:100%; height:100%; border-radius:0; }
+  .ag-md-h { padding:14px 16px; }
+  .ag-md-b { padding:14px 16px; flex:1; }
+  .ag-md-f { padding:10px 16px calc(10px + env(safe-area-inset-bottom)); flex-wrap:wrap; }
+  .ag-md-f .ag-b { flex:1; justify-content:center; }
+  .ag-row > * { min-width:calc(50% - 5px); }
+}
+@media (max-width: 420px) {
+  .ag-cal .fc .fc-toolbar-title { font-size:14px; }
+  .ag-tipo { padding:5px 9px; font-size:12px; }
+}
 `
 
 // ── Selector de personas ─────────────────────────────────────────────────────
@@ -383,6 +418,21 @@ export default function AgendaPage() {
   const [buscar, setBuscar] = useState(false)
   const [datosPer, setDatosPer] = useState(null)
   const [ausentesHoy, setAusentesHoy] = useState([])
+  const [panel, setPanel] = useState(false)
+  const [movil, setMovil] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)')
+    const f = e => { setMovil(e.matches); if (!e.matches) setPanel(false) }
+    mq.addEventListener('change', f); return () => mq.removeEventListener('change', f)
+  }, [])
+  // En el celular la vista por defecto es el día; en pantalla grande, la semana
+  const [telefono, setTelefono] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)')
+    const f = e => setTelefono(e.matches)
+    mq.addEventListener('change', f); return () => mq.removeEventListener('change', f)
+  }, [])
+  useEffect(() => { const api_ = cal.current?.getApi(); if (api_) api_.changeView(telefono ? 'timeGridDay' : 'timeGridWeek') }, [telefono])
 
   const cargarCat = useCallback(() => api.get('/agenda/catalogos').then(r => {
     const d = r.data.data; setCat(d)
@@ -460,10 +510,12 @@ export default function AgendaPage() {
   return (
     <div className="ag">
       <style>{CSS}</style>
-      <aside className="ag-side">
+      {panel && <div className="ag-velo"/>}
+      <aside className={`ag-side${panel ? ' abierto' : ''}`}>
+        <button className="ag-x ag-side-x" onClick={() => setPanel(false)} title="Cerrar"><X size={17}/></button>
         <div className="ag-side-top">
-          <button className="ag-crear" onClick={() => nuevo()}><Plus size={22} color="#4338CA"/>Crear</button>
-          <button className="ag-btn2" onClick={() => setBuscar(true)}><CalendarSearch size={15}/>Buscar día para reunión</button>
+          <button className="ag-crear" onClick={() => { setPanel(false); nuevo() }}><Plus size={16} color="#16A34A" strokeWidth={3}/>Crear</button>
+          <button className="ag-btn2" onClick={() => { setPanel(false); setBuscar(true) }}><CalendarSearch size={15}/>Buscar día para reunión</button>
         </div>
         <div className="ag-scroll">
           {ausentesHoy.length > 0 && <>
@@ -493,15 +545,24 @@ export default function AgendaPage() {
 
       <main className="ag-main">
         <div className="ag-head"><h1><CalendarDays size={22} color="#4338CA"/>Agenda</h1>
-          <span style={{ fontSize: 12, color: '#64748B' }}>{sel.length} agenda{sel.length === 1 ? '' : 's'} a la vista</span>
+          <span className="ag-solo-pc" style={{ fontSize: 12, color: '#64748B' }}>{sel.length} agenda{sel.length === 1 ? '' : 's'} a la vista</span>
+          <button className="ag-ibtn ag-solo-movil" onClick={() => setPanel(true)}><Users size={15}/>Personas ({sel.length}){ausentesHoy.length > 0 && <span style={{ background: '#DC2626', color: '#fff', borderRadius: 10, padding: '0 6px', fontSize: 10.5 }}>{ausentesHoy.length} ausente{ausentesHoy.length > 1 ? 's' : ''}</span>}</button>
+          <button className="ag-ibtn ag-solo-movil" onClick={() => setBuscar(true)} title="Buscar día para reunión"><CalendarSearch size={15}/>Buscar día</button>
         </div>
         <div className="ag-cal">
           <FullCalendar
             ref={cal}
             plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, listPlugin]}
             locale={esLocale} timeZone="local" firstDay={1}
-            initialView="timeGridWeek" height="100%"
-            headerToolbar={{ left: 'today prev,next', center: 'title', right: 'timeGridDay,timeGridWeek,dayGridMonth,listWeek' }}
+            initialView={telefono ? 'timeGridDay' : 'timeGridWeek'} height="100%"
+            headerToolbar={movil ? { left: 'prev,next', center: 'title', right: 'today' } : { left: 'today prev,next', center: 'title', right: 'timeGridDay,timeGridWeek,dayGridMonth,listWeek' }}
+            footerToolbar={movil ? { center: 'timeGridDay,timeGridWeek,dayGridMonth,listWeek' } : false}
+            views={movil ? {
+              timeGrid: { titleFormat: { month: 'short', day: 'numeric' }, dayHeaderFormat: { weekday: 'short', day: 'numeric' } },
+              dayGridMonth: { titleFormat: { month: 'long', year: 'numeric' }, dayHeaderFormat: { weekday: 'narrow' } },
+              listWeek: { titleFormat: { month: 'short', day: 'numeric' } },
+            } : undefined}
+            longPressDelay={350}
             buttonText={{ today: 'Hoy', day: 'Día', week: 'Semana', month: 'Mes', list: 'Lista' }}
             allDayText="Todo el día" nowIndicator scrollTime="07:00:00" slotDuration="00:30:00" expandRows
             dayMaxEvents={4} navLinks selectable selectMirror
@@ -524,6 +585,8 @@ export default function AgendaPage() {
           />
         </div>
       </main>
+
+      <button className="ag-fab" onClick={() => nuevo()} title="Crear"><Plus size={26} strokeWidth={2.6}/></button>
 
       {form && <FormEvento inicial={form} cat={cat} onClose={() => setForm(null)} onGuardado={() => { setForm(null); refrescar() }}/>}
       {detalle && <Detalle ev={detalle} cat={cat} onClose={() => setDetalle(null)} onEditar={() => editar(detalle)} onCambio={() => { setDetalle(null); refrescar() }}/>}

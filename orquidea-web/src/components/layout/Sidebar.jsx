@@ -14,11 +14,13 @@ import {
   LayoutDashboard, Users, Package, FileText,
   CreditCard, BarChart2, Settings, UserCog,
   ChevronLeft, ChevronRight, MapPin, ShieldCheck, Warehouse, ShoppingCart, Wallet,
-  Percent, Handshake, Store, Flower2, UserPlus, BookOpen, Landmark, ShieldAlert, CalendarDays
+  Percent, Handshake, Store, Flower2, UserPlus, BookOpen, Landmark, ShieldAlert, CalendarDays, X,
 } from 'lucide-react'
 import { useAuthStore } from '../../store/auth.store.js'
 import api from '../../services/api.js'
 import { usePermisos } from '../../store/permisos.store.js'
+import { useMenuStore } from '../../store/menu.store.js'
+import { useEsMovil } from '../../hooks/useEsMovil.js'
 
 const ADMIN  = ['superadmin','administrador']
 const OPS    = ['superadmin','administrador','operador']
@@ -164,10 +166,24 @@ const CSS = `
   .sb.closed .sb-footer { justify-content:center; padding:10px 0; }
   .sb.closed .sb-group-divider { margin:6px 8px 4px; }
   .sb.closed .sb-toggle { margin:0 auto; }
+
+  /* Celular y tablet pequeña: el menú es un cajón que se abre con ☰ */
+  .sb-velo { display:none; }
+  @media (max-width: 900px) {
+    .sb, .sb.open, .sb.closed { position:fixed; top:0; left:0; bottom:0; width:min(280px, 84vw); z-index:1200;
+      transform:translateX(-105%); transition:transform .25s ease; box-shadow:8px 0 30px rgba(0,0,0,.2); }
+    .sb.movil-abierto { transform:none; }
+    .sb-velo { display:block; position:fixed; inset:0; background:rgba(15,16,53,.4); z-index:1190; }
+    .sb-link { padding:8px 10px; font-size:14.5px; }
+  }
 `
 
 export default function Sidebar() {
-  const [open, setOpen] = useState(true)
+  const [openPc, setOpen] = useState(true)
+  const esMovil = useEsMovil()
+  const { abierto: movilAbierto, cerrar: cerrarMovil } = useMenuStore()
+  // En el celular siempre se ve completo (con textos); en el computador se puede colapsar
+  const open = esMovil ? true : openPc
   const [nombreComercial, setNombreComercial] = useState('')
   const { usuario } = useAuthStore()
   // Menú = permisos del rol (Usuarios → Roles y Permisos), con el mismo
@@ -183,7 +199,8 @@ export default function Sidebar() {
   return (
     <>
       <style>{CSS}</style>
-      <aside className={`sb ${open ? 'open' : 'closed'}`}>
+      {esMovil && movilAbierto && <div className="sb-velo"/>}
+      <aside className={`sb ${open ? 'open' : 'closed'}${esMovil && movilAbierto ? ' movil-abierto' : ''}`}>
 
         {/* Logo + Toggle integrado */}
         <div className="sb-head">
@@ -193,9 +210,11 @@ export default function Sidebar() {
             <div className="sb-logo-name">Orquídea ERP</div>
             <div className="sb-logo-sub">{nombreComercial || 'ERP Funerario'}</div>
           </div>
-          <button className="sb-toggle" onClick={() => setOpen(o => !o)} title={open ? 'Colapsar' : 'Expandir'}>
+          {esMovil
+            ? <button className="sb-toggle" onClick={cerrarMovil} title="Cerrar menú" style={{ marginLeft: 'auto', width: 32, height: 32 }}><X size={16}/></button>
+            : <button className="sb-toggle" onClick={() => setOpen(o => !o)} title={open ? 'Colapsar' : 'Expandir'}>
             {open ? <ChevronLeft size={13}/> : <ChevronRight size={13}/>}
-          </button>
+          </button>}
         </div>
 
         {/* Nav */}
@@ -207,7 +226,7 @@ export default function Sidebar() {
               <div className="sb-group" key={grupo.label}>
                 <div className="sb-group-label" style={{ color: grupo.color }}>{grupo.label}</div>
                 {visibles.map(({ to, label, Icon, grad }) => (
-                  <NavLink key={to} to={to}
+                  <NavLink key={to} to={to} onClick={() => esMovil && cerrarMovil()}
                     className={({ isActive }) => `sb-link${isActive ? ' active' : ''}`}
                     title={!open ? label : undefined}
                   >

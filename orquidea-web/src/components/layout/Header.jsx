@@ -10,7 +10,8 @@
  */
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, LogOut, ChevronDown, MapPin } from 'lucide-react'
+import { Bell, LogOut, ChevronDown, MapPin, Menu } from 'lucide-react'
+import { useMenuStore } from '../../store/menu.store.js'
 import { useAuthStore } from '../../store/auth.store.js'
 import api from '../../services/api.js'
 import { authService } from '../../services/auth.service.js'
@@ -250,6 +251,14 @@ const CSS = `
   .hdr-dd-item.danger { color:#EF4444; }
   .hdr-dd-item.danger:hover { background:#FEF2F2; }
   .hdr-dd-sep { height:1px; background:#F0F1FA; margin:4px 0; }
+  .hdr-menu { display:none; }
+  @media (max-width: 900px) {
+    .hdr { padding-left:10px !important; padding-right:10px !important; gap:8px !important; }
+    .hdr-menu { display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:11px;
+      border:1.5px solid #E2E5F0; background:#fff; color:#1E1B4B; cursor:pointer; flex-shrink:0; }
+    .hdr-mod, .hdr-vsep, .hdr-clock, .hdr-status, .hdr-user-info, .hdr-sub { display:none !important; }
+    .hdr-titulo { font-size:15px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  }
 `
 
 export default function Header() {
@@ -292,6 +301,7 @@ export default function Header() {
     <>
       <style>{CSS}</style>
       <header className="hdr">
+        <button className="hdr-menu" onClick={() => useMenuStore.getState().abrir()} title="Menú"><Menu size={20}/></button>
 
         {/* Módulo activo pill */}
         <div className="hdr-mod">

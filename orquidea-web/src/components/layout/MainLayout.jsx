@@ -15,7 +15,7 @@ import Footer  from './Footer.jsx'
 
 export default function MainLayout() {
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100vh', overflow:'hidden' }}>
+    <div style={{ display:'flex', flexDirection:'column', height:'100dvh', overflow:'hidden' }}>
 
       {/* Fila: sidebar + contenido */}
       <div style={{ display:'flex', flex:1, overflow:'hidden', minHeight:0 }}>
